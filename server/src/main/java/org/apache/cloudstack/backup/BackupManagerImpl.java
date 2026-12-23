@@ -1173,22 +1173,11 @@ public class BackupManagerImpl extends ManagerBase implements BackupManager {
                 throw new InvalidParameterValueException("Invalid schedule: " + cmd.getSchedule() + " for interval type: " + cmd.getIntervalType());
             }
 
-            if (BackupProviderNameUtils.isVeeamFamily(offering.getProvider())) {
-                if (!AblestackVeeamVmScheduleEnabled.value()) {
-                    throw new CloudRuntimeException("Enable Mold VM scheduling for Veeam before creating a Veeam backup schedule");
-                }
-                final Long hostId = externalBackupHostId(vm, offering.getProvider(), offering.getExternalId(), null);
-                final HostVO host = hostId == null ? null : hostDao.findById(hostId);
-                if (host == null) {
-                    throw new CloudRuntimeException("Cannot configure the Veeam parent Job without a resolved backup host");
-                }
-                final BackupProvider provider = getBackupProvider(offering.getProvider());
-                if (provider == null) {
-                    throw new CloudRuntimeException("Veeam backup provider is unavailable");
-                }
-                provider.ensureVmScheduleParentJob(host, offering);
+            if (BackupProviderNameUtils.isVeeamFamily(offering.getProvider()) && !AblestackVeeamVmScheduleEnabled.value()) {
+                throw new CloudRuntimeException("Enable Mold VM scheduling for Veeam before creating a Veeam backup schedule");
             }
 
+            // Veeam parent Job preparation is handled by the background schedule dispatcher.
             final BackupScheduleVO schedule = backupScheduleDao.findByVMAndIntervalType(vmId, intervalType);
             if (schedule == null) {
                 BackupScheduleVO newSchedule = new BackupScheduleVO(vmId, intervalType, scheduleString, timezoneId, nextDateTime, maxBackups,
